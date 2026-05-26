@@ -1,11 +1,20 @@
 <IfModule mod_rewrite.c>
+    Options -MultiViews -Indexes
     RewriteEngine On
 
-    # Serve existing files/dirs from public/ directly
-    RewriteCond %{REQUEST_FILENAME} !-f
-    RewriteCond %{REQUEST_FILENAME} !-d
+    # Pass Authorization header to PHP
+    RewriteCond %{HTTP:Authorization} .
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
 
-    # If the request is not already targeting public/, forward it there
-    RewriteCond %{REQUEST_URI} !^/public/
-    RewriteRule ^(.*)$ public/$1 [L]
+    # 1. Serve files/directories that exist at the root directly (favicon.ico, robots.txt, etc.)
+    RewriteCond %{REQUEST_FILENAME} -f [OR]
+    RewriteCond %{REQUEST_FILENAME} -d
+    RewriteRule ^ - [L]
+
+    # 2. Serve static assets that live inside /public (css, js, images, icons, manifest, sw.js)
+    RewriteCond %{DOCUMENT_ROOT}/public%{REQUEST_URI} -f
+    RewriteRule ^(.*)$ public/$1 [L,QSA]
+
+    # 3. Route everything else straight to Laravel's front controller
+    RewriteRule ^ public/index.php [L]
 </IfModule>
