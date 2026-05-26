@@ -1,21 +1,29 @@
 @extends('layouts.app')
+@section('body-class', 'no-bottom-pad')
+@section('title', 'Forgot Password')
 
-@php($showMobileTabBar = false)
+@section('custom-header')
+@endsection
 
 @section('content')
-    <section class="auth-card">
-        <span class="hero-panel__eyebrow"><i class="bi bi-key"></i>Password reset</span>
-        <h1 class="mt-3">Forgot your password?</h1>
-        <p class="meta-copy mt-2">Enter your email and SouthApp will send a reset link using Laravel's password broker.</p>
+<div class="sa-auth-page">
+    <div class="sa-auth-header">
+        <a href="{{ route('home') }}" class="sa-logo" style="font-size:1.75rem;">South<span>App</span></a>
+        <h1 class="mt-3">Reset Password</h1>
+        <p>Enter your email to receive a secure verification code.</p>
+    </div>
 
-        <form method="POST" action="{{ route('password.email') }}" class="row g-3 mt-3">
-            @csrf
-            <div class="col-12">
-                <input type="email" name="email" class="form-control" placeholder="Email address" value="{{ old('email') }}">
-            </div>
-            <div class="col-12">
-                <button type="submit" class="btn btn-premium">Send reset link</button>
-            </div>
-        </form>
-    </section>
+    <form method="POST" action="{{ route('password.email') }}">
+        @csrf
+        <div class="sa-form-group">
+            <label class="sa-label">Email</label>
+            <input type="email" name="email" class="sa-input" value="{{ old('email') }}" placeholder="your@email.com" required autofocus>
+        </div>
+        <button type="submit" class="sa-btn sa-btn-primary sa-btn-lg sa-btn-block">Send Verification Code</button>
+    </form>
+
+    <div class="sa-auth-footer">
+        <a href="{{ route('login') }}"><i class="bi bi-arrow-left"></i> Back to Login</a>
+    </div>
+</div>
 @endsection

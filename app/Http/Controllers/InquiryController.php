@@ -2,48 +2,46 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\StoreInquiryRequest;
+use App\Models\Inquiry;
 use App\Models\Listing;
-use App\Models\Notification;
 use Illuminate\Http\Request;
+use App\Services\Notifications\NotificationCenter;
 
 class InquiryController extends Controller
 {
-    public function index(Request $request)
+    public function store(Request $request, Listing $listing, NotificationCenter $notifications)
     {
-        $user = $request->user();
-
-        $user->receivedInquiries()->where('status', 'unread')->update(['status' => 'read']);
-
-        return view('account.inquiries.index', [
-            'receivedInquiries' => $user->receivedInquiries()->with(['listing', 'user'])->latest()->paginate(12, ['*'], 'received'),
-            'sentInquiries' => $user->sentInquiries()->with(['listing', 'seller'])->latest()->paginate(12, ['*'], 'sent'),
+        $request->validate([
+            'message' => 'required|string|max:2000',
         ]);
+
+        Inquiry::create([
+            'listing_id' => $listing->id,
+            'sender_id' => auth()->id(),
+            'receiver_id' => $listing->user_id,
+            'message' => $request->message,
+        ]);
+
+        $notifications->create($listing->user, [
+            'type' => 'inquiry',
+            'title' => 'New inquiry',
+            'body' => auth()->user()->name . ' sent a message about "' . $listing->title . '"',
+            'action_url' => parse_url(route('account.notifications'), PHP_URL_PATH),
+            'meta' => [
+                'icon' => 'bi-chat-dots',
+                'tone' => 'red',
+                'action_label' => 'View message',
+            ],
+        ]);
+
+        return back()->with('success', 'Message sent to the seller!');
     }
 
-    public function store(StoreInquiryRequest $request, Listing $listing)
+    public function markRead(Inquiry $inquiry)
     {
-        if ($request->user()?->id === $listing->user_id) {
-            return back()->with('error', 'You cannot send an inquiry to your own listing.');
+        if (auth()->id() === $inquiry->receiver_id) {
+            $inquiry->update(['is_read' => true]);
         }
-
-        $inquiry = $listing->inquiries()->create([
-            'user_id' => $request->user()?->id,
-            'seller_id' => $listing->user_id,
-            'name' => $request->string('name')->toString(),
-            'email' => $request->string('email')->toString(),
-            'phone_number' => $request->string('phone_number')->toString() ?: null,
-            'message' => $request->string('message')->toString(),
-        ]);
-
-        Notification::query()->create([
-            'user_id' => $listing->user_id,
-            'type' => 'inquiry',
-            'title' => 'New inquiry on '.$listing->title,
-            'body' => $inquiry->name.' sent a message about your listing.',
-            'action_url' => route('account.inquiries.index'),
-        ]);
-
-        return back()->with('status', 'Your inquiry has been sent to the seller.');
+        return back();
     }
 }

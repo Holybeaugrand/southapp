@@ -2,19 +2,26 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\StoreReportRequest;
 use App\Models\Listing;
+use App\Models\Report;
+use Illuminate\Http\Request;
 
 class ReportController extends Controller
 {
-    public function store(StoreReportRequest $request, Listing $listing)
+    public function store(Request $request, Listing $listing)
     {
-        $listing->reports()->create([
-            'reporter_id' => $request->user()?->id,
-            'reason' => $request->string('reason')->toString(),
-            'details' => $request->string('details')->toString() ?: null,
+        $request->validate([
+            'reason' => 'required|string|max:255',
+            'details' => 'nullable|string|max:2000',
         ]);
 
-        return back()->with('status', 'Thanks. Your report has been sent to the moderation team.');
+        Report::create([
+            'user_id' => auth()->id(),
+            'listing_id' => $listing->id,
+            'reason' => $request->reason,
+            'details' => $request->details,
+        ]);
+
+        return back()->with('success', 'Report submitted. Thank you for keeping our community safe.');
     }
 }

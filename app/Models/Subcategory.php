@@ -8,25 +8,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Subcategory extends Model
 {
-    protected $fillable = [
-        'category_id',
-        'name',
-        'slug',
-        'description',
-        'sort_order',
-        'is_featured',
-    ];
+    protected $fillable = ['category_id', 'name', 'slug', 'sort_order', 'is_active'];
 
     protected function casts(): array
     {
-        return [
-            'is_featured' => 'boolean',
-        ];
-    }
-
-    public function getRouteKeyName(): string
-    {
-        return 'slug';
+        return ['is_active' => 'boolean'];
     }
 
     public function category(): BelongsTo

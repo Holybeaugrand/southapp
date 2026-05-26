@@ -35,4 +35,10 @@ return [
         ],
     ],
 
+    'push' => [
+        'subject' => env('PUSH_SUBJECT'),
+        'vapid_public_key' => env('PUSH_VAPID_PUBLIC_KEY'),
+        'vapid_private_key' => env('PUSH_VAPID_PRIVATE_KEY'),
+    ],
+
 ];

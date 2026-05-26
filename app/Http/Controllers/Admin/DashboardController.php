@@ -13,18 +13,33 @@ class DashboardController extends Controller
 {
     public function index()
     {
-        return view('admin.dashboard', [
-            'kpis' => [
-                'total_listings' => Listing::query()->count(),
-                'pending_listings' => Listing::query()->where('status', 'pending')->count(),
-                'reported_listings' => Report::query()->where('status', 'pending')->count(),
-                'users' => User::query()->count(),
-            ],
-            'recentListings' => Listing::query()->with(['city', 'user'])->latest()->take(6)->get(),
-            'pendingListings' => Listing::query()->with(['city', 'user'])->where('status', 'pending')->latest()->take(6)->get(),
-            'reportedListings' => Report::query()->with(['listing', 'reporter'])->where('status', 'pending')->latest()->take(6)->get(),
-            'categoryOverview' => Category::query()->withCount('listings')->orderByDesc('listings_count')->take(6)->get(),
-            'cityOverview' => City::query()->withCount('listings')->orderByDesc('listings_count')->take(6)->get(),
-        ]);
+        $stats = [
+            'total_users' => User::count(),
+            'total_listings' => Listing::count(),
+            'active_listings' => Listing::where('status', 'active')->count(),
+            'pending_listings' => Listing::where('status', 'pending')->count(),
+            'reported_listings' => Report::where('status', 'pending')->count(),
+            'total_categories' => Category::count(),
+            'total_cities' => City::count(),
+        ];
+
+        $recentListings = Listing::with(['user', 'category', 'city'])
+            ->latest()
+            ->take(10)
+            ->get();
+
+        $pendingListings = Listing::with(['user', 'category'])
+            ->where('status', 'pending')
+            ->latest()
+            ->take(10)
+            ->get();
+
+        $pendingReports = Report::with(['user', 'listing'])
+            ->where('status', 'pending')
+            ->latest()
+            ->take(10)
+            ->get();
+
+        return view('admin.dashboard', compact('stats', 'recentListings', 'pendingListings', 'pendingReports'));
     }
 }

@@ -1,39 +1,80 @@
-@extends('layouts.app')
-
-@php($showMobileTabBar = false)
+@extends('layouts.admin')
+@section('title', 'Manage Banners')
 
 @section('content')
-    <div class="row g-4">
-        <div class="col-lg-4">
-            <section class="admin-form-card">
-                <x-section-heading title="Add banner" subtitle="Update homepage messaging and CTAs." />
-                <form method="POST" action="{{ route('admin.banners.store') }}" class="row g-3">
-                    @csrf
-                    <div class="col-12"><input type="text" name="title" class="form-control" placeholder="Title"></div>
-                    <div class="col-12"><input type="text" name="subtitle" class="form-control" placeholder="Subtitle"></div>
-                    <div class="col-12"><input type="text" name="badge" class="form-control" placeholder="Badge"></div>
-                    <div class="col-12"><input type="text" name="cta_label" class="form-control" placeholder="CTA label"></div>
-                    <div class="col-12"><input type="text" name="cta_url" class="form-control" placeholder="CTA URL"></div>
-                    <div class="col-12"><button type="submit" class="btn btn-premium">Create banner</button></div>
-                </form>
-            </section>
+<h1 class="mb-4">Manage Banners</h1>
+
+<div class="sa-card sa-card-body mb-4">
+    <h3 class="mb-3">Add New Banner</h3>
+    <form action="{{ route('admin.banners.store') }}" method="POST" enctype="multipart/form-data">
+        @csrf
+        <div class="row g-2">
+            <div class="col-md-4">
+                <label class="sa-label">Title</label>
+                <input type="text" name="title" class="sa-input" placeholder="Banner title" required>
+            </div>
+            <div class="col-md-4">
+                <label class="sa-label">Subtitle</label>
+                <input type="text" name="subtitle" class="sa-input" placeholder="Optional subtitle">
+            </div>
+            <div class="col-md-4">
+                <label class="sa-label">Image</label>
+                <input type="file" name="image" class="sa-input" accept="image/*">
+            </div>
+            <div class="col-md-4">
+                <label class="sa-label">Link URL</label>
+                <input type="url" name="link_url" class="sa-input" placeholder="https://...">
+            </div>
+            <div class="col-md-4">
+                <label class="sa-label">Button Text</label>
+                <input type="text" name="button_text" class="sa-input" placeholder="Shop Now">
+            </div>
+            <div class="col-md-4 d-flex align-items-end">
+                <button type="submit" class="sa-btn sa-btn-primary sa-btn-sm sa-btn-block">Add Banner</button>
+            </div>
         </div>
-        <div class="col-lg-8">
-            <section class="admin-table-card">
-                <x-section-heading title="Homepage banners" subtitle="Current banner inventory." />
-                <div class="d-grid gap-3">
-                    @foreach($banners as $banner)
-                        <article class="surface-card p-4">
-                            <strong>{{ $banner->title }}</strong>
-                            <p class="meta-copy mt-2">{{ $banner->subtitle }}</p>
-                            <div class="detail-meta mt-3">
-                                <span><i class="bi bi-flag"></i>{{ $banner->badge ?: 'No badge' }}</span>
-                                <span><i class="bi bi-link-45deg"></i>{{ $banner->cta_url ?: 'No CTA URL' }}</span>
+    </form>
+</div>
+
+<div class="sa-card">
+    <div class="table-responsive">
+        <table class="sa-table">
+            <thead>
+                <tr><th>Banner</th><th>Title</th><th>Status</th><th>Actions</th></tr>
+            </thead>
+            <tbody>
+                @forelse($banners as $banner)
+                    <tr>
+                        <td>
+                            @if($banner->image)
+                                <img src="{{ asset('storage/' . $banner->image) }}" style="width:80px;height:40px;object-fit:cover;border-radius:6px;" alt="">
+                            @else
+                                <div style="width:80px;height:40px;background:var(--sa-border-light);border-radius:6px;"></div>
+                            @endif
+                        </td>
+                        <td>
+                            <strong style="font-size:0.8125rem;">{{ $banner->title }}</strong>
+                            @if($banner->subtitle)<div style="font-size:0.6875rem;color:var(--sa-text-muted);">{{ $banner->subtitle }}</div>@endif
+                        </td>
+                        <td><span class="sa-badge {{ $banner->is_active ? 'sa-badge-success' : 'sa-badge-muted' }}">{{ $banner->is_active ? 'Active' : 'Hidden' }}</span></td>
+                        <td>
+                            <div class="d-flex gap-1">
+                                <form action="{{ route('admin.banners.toggle', $banner) }}" method="POST">
+                                    @csrf @method('PATCH')
+                                    <button class="sa-btn sa-btn-ghost sa-btn-sm" style="font-size:0.75rem;">{{ $banner->is_active ? 'Hide' : 'Show' }}</button>
+                                </form>
+                                <form action="{{ route('admin.banners.destroy', $banner) }}" method="POST" onsubmit="return confirm('Delete this banner?')">
+                                    @csrf @method('DELETE')
+                                    <button class="sa-btn sa-btn-ghost sa-btn-sm" style="font-size:0.75rem;color:var(--sa-danger);"><i class="bi bi-trash"></i></button>
+                                </form>
                             </div>
-                        </article>
-                    @endforeach
-                </div>
-            </section>
-        </div>
+                        </td>
+                    </tr>
+                @empty
+                    <tr><td colspan="4" class="text-center py-4 text-muted">No banners yet</td></tr>
+                @endforelse
+            </tbody>
+        </table>
     </div>
+</div>
 @endsection

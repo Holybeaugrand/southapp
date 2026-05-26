@@ -7,24 +7,20 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ListingImage extends Model
 {
-    protected $fillable = [
-        'listing_id',
-        'path',
-        'alt_text',
-        'sort_order',
-        'is_cover',
-        'filesize_kb',
-    ];
+    protected $fillable = ['listing_id', 'path', 'is_cover', 'sort_order'];
 
     protected function casts(): array
     {
-        return [
-            'is_cover' => 'boolean',
-        ];
+        return ['is_cover' => 'boolean'];
     }
 
     public function listing(): BelongsTo
     {
         return $this->belongsTo(Listing::class);
+    }
+
+    public function getUrlAttribute(): string
+    {
+        return asset('storage/' . $this->path);
     }
 }

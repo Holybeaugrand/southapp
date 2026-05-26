@@ -7,35 +7,15 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Report extends Model
 {
-    protected $fillable = [
-        'listing_id',
-        'reporter_id',
-        'reason',
-        'details',
-        'status',
-        'reviewed_by',
-        'reviewed_at',
-    ];
+    protected $fillable = ['user_id', 'listing_id', 'reason', 'details', 'status'];
 
-    protected function casts(): array
+    public function user(): BelongsTo
     {
-        return [
-            'reviewed_at' => 'datetime',
-        ];
+        return $this->belongsTo(User::class);
     }
 
     public function listing(): BelongsTo
     {
         return $this->belongsTo(Listing::class);
-    }
-
-    public function reporter(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'reporter_id');
-    }
-
-    public function reviewer(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'reviewed_by');
     }
 }

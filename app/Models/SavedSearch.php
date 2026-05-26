@@ -7,28 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class SavedSearch extends Model
 {
-    protected $fillable = [
-        'user_id',
-        'name',
-        'keyword',
-        'category_id',
-        'subcategory_id',
-        'city_id',
-        'min_price',
-        'max_price',
-        'filters',
-        'notify',
-    ];
-
-    protected function casts(): array
-    {
-        return [
-            'min_price' => 'decimal:2',
-            'max_price' => 'decimal:2',
-            'filters' => 'array',
-            'notify' => 'boolean',
-        ];
-    }
+    protected $fillable = ['user_id', 'keyword', 'category_id', 'city_id', 'price_min', 'price_max'];
 
     public function user(): BelongsTo
     {
@@ -38,11 +17,6 @@ class SavedSearch extends Model
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);
-    }
-
-    public function subcategory(): BelongsTo
-    {
-        return $this->belongsTo(Subcategory::class);
     }
 
     public function city(): BelongsTo

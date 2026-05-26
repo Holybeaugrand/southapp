@@ -1,52 +1,141 @@
 @extends('layouts.app')
+@section('title', 'Dashboard')
 
 @section('content')
-    <section class="dashboard-wrap">
-        <div class="dashboard-card">
-            <span class="hero-panel__eyebrow"><i class="bi bi-grid"></i>Your dashboard</span>
-            <h1 class="mt-3 mb-2">Welcome back, {{ $user->name }}.</h1>
-            <p class="meta-copy">Track your listings, favorites, messages, and seller profile from one clean mobile-first workspace.</p>
+<div class="sa-page py-3">
+    {{-- Greeting --}}
+    <div class="d-flex align-items-center gap-3 mb-4">
+        <img src="{{ $user->avatar_url }}" alt="{{ $user->name }}" class="sa-seller-avatar" style="width:52px;height:52px;">
+        <div>
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                <h2 class="mb-0" style="font-size:1.125rem;">Hello, {{ Str::words($user->name, 1, '') }}</h2>
+                @include('components.user-badges', ['user' => $user, 'context' => 'profile', 'size' => 'sm'])
+            </div>
+            <p class="mb-0 text-secondary" style="font-size:0.8125rem;">{{ $user->email }}</p>
+        </div>
+    </div>
 
-            <div class="dashboard-stat-grid mt-4">
-                <div class="dashboard-stat"><strong>{{ $stats['listings'] }}</strong><span>My listings</span></div>
-                <div class="dashboard-stat"><strong>{{ $stats['pending'] }}</strong><span>Pending moderation</span></div>
-                <div class="dashboard-stat"><strong>{{ $stats['favorites'] }}</strong><span>Favorites saved</span></div>
-                <div class="dashboard-stat"><strong>{{ $stats['inquiries'] }}</strong><span>Received inquiries</span></div>
+    {{-- KPI cards --}}
+    <div class="row g-2 mb-4">
+        <div class="col-6">
+            <div class="sa-kpi sa-kpi-accent">
+                <div class="sa-kpi-value">{{ $activeListings }}</div>
+                <div class="sa-kpi-label">Active Listings</div>
             </div>
         </div>
-
-        <div class="surface-card p-4">
-            <h3>Quick actions</h3>
-            <div class="d-grid gap-2 mt-3">
-                <a href="{{ route('account.listings.create') }}" class="btn btn-premium">Post a listing</a>
-                <a href="{{ route('account.profile.edit') }}" class="btn btn-premium-soft">Edit profile</a>
-                <a href="{{ route('account.inquiries.index') }}" class="btn btn-premium-outline">View inquiries</a>
+        <div class="col-6">
+            <div class="sa-kpi">
+                <div class="sa-kpi-value">{{ $totalViews }}</div>
+                <div class="sa-kpi-label">Total Views</div>
             </div>
         </div>
-    </section>
-
-    <section class="premium-panel p-4">
-        <x-section-heading title="Recent listings" subtitle="Your latest marketplace activity." action-label="Manage listings" :action-url="route('account.listings.index')" />
-        <div class="listing-grid">
-            @forelse($recentListings as $listing)
-                <x-listing-card :listing="$listing" />
-            @empty
-                <x-empty-state title="No listings yet" message="Create your first community listing in a guided seven-step flow." icon="plus-circle" action-label="Post a listing" :action-url="route('account.listings.create')" />
-            @endforelse
+        <div class="col-6">
+            <div class="sa-kpi">
+                <div class="sa-kpi-value">{{ $totalFavorites }}</div>
+                <div class="sa-kpi-label">Saves</div>
+            </div>
         </div>
-    </section>
-
-    <section class="premium-panel p-4">
-        <x-section-heading title="Recent notifications" subtitle="What happened recently in your marketplace activity." action-label="All notifications" :action-url="route('account.notifications.index')" />
-        <div class="d-grid gap-3">
-            @forelse($recentNotifications as $notification)
-                <article class="surface-card p-4">
-                    <strong>{{ $notification->title }}</strong>
-                    <p class="meta-copy mt-2">{{ $notification->body }}</p>
-                </article>
-            @empty
-                <x-empty-state title="No notifications yet" message="When someone inquires about your listing or moderation updates arrive, they will appear here." icon="bell" />
-            @endforelse
+        <div class="col-6">
+            <div class="sa-kpi">
+                <div class="sa-kpi-value">{{ $unreadInquiries }}</div>
+                <div class="sa-kpi-label">New Messages</div>
+            </div>
         </div>
-    </section>
+    </div>
+
+    {{-- Quick actions --}}
+    <div class="sa-card mb-4">
+        <a href="{{ route('listings.create') }}" class="d-flex align-items-center gap-3 p-3 text-decoration-none" style="color:var(--sa-text);border-bottom:1px solid var(--sa-border-light);">
+            <div class="sa-cat-icon"><i class="bi bi-plus-circle" style="color:var(--sa-red);"></i></div>
+            <div class="flex-grow-1"><strong style="font-size:0.9375rem;">Post New Listing</strong></div>
+            <i class="bi bi-chevron-right text-muted"></i>
+        </a>
+        <a href="{{ route('account.listings') }}" class="d-flex align-items-center gap-3 p-3 text-decoration-none" style="color:var(--sa-text);border-bottom:1px solid var(--sa-border-light);">
+            <div class="sa-cat-icon"><i class="bi bi-box-seam" style="color:var(--sa-red);"></i></div>
+            <div class="flex-grow-1"><strong style="font-size:0.9375rem;">My Listings</strong></div>
+            <i class="bi bi-chevron-right text-muted"></i>
+        </a>
+        <a href="{{ route('account.businesses') }}" class="d-flex align-items-center gap-3 p-3 text-decoration-none" style="color:var(--sa-text);border-bottom:1px solid var(--sa-border-light);">
+            <div class="sa-cat-icon"><i class="bi bi-shop" style="color:var(--sa-red);"></i></div>
+            <div class="flex-grow-1"><strong style="font-size:0.9375rem;">My Businesses</strong></div>
+            <i class="bi bi-chevron-right text-muted"></i>
+        </a>
+        <a href="{{ route('account.favorites') }}" class="d-flex align-items-center gap-3 p-3 text-decoration-none" style="color:var(--sa-text);border-bottom:1px solid var(--sa-border-light);">
+            <div class="sa-cat-icon"><i class="bi bi-heart" style="color:var(--sa-red);"></i></div>
+            <div class="flex-grow-1"><strong style="font-size:0.9375rem;">Saved Items</strong></div>
+            <i class="bi bi-chevron-right text-muted"></i>
+        </a>
+        <a href="{{ route('account.inquiries') }}" class="d-flex align-items-center gap-3 p-3 text-decoration-none" style="color:var(--sa-text);border-bottom:1px solid var(--sa-border-light);">
+            <div class="sa-cat-icon"><i class="bi bi-chat-dots" style="color:var(--sa-red);"></i></div>
+            <div class="flex-grow-1">
+                <strong style="font-size:0.9375rem;">Messages</strong>
+                @if($unreadInquiries > 0)<span class="sa-badge sa-badge-red ms-2">{{ $unreadInquiries }}</span>@endif
+            </div>
+            <i class="bi bi-chevron-right text-muted"></i>
+        </a>
+        <a href="{{ route('account.notifications') }}" class="d-flex align-items-center gap-3 p-3 text-decoration-none" style="color:var(--sa-text);border-bottom:1px solid var(--sa-border-light);">
+            <div class="sa-cat-icon"><i class="bi bi-bell" style="color:var(--sa-red);"></i></div>
+            <div class="flex-grow-1">
+                <strong style="font-size:0.9375rem;">Notifications</strong>
+                @if(auth()->user()->appNotifications()->inbox()->unread()->count() > 0)
+                    <span class="sa-badge sa-badge-red ms-2">{{ auth()->user()->appNotifications()->inbox()->unread()->count() }}</span>
+                @endif
+            </div>
+            <i class="bi bi-chevron-right text-muted"></i>
+        </a>
+        <a href="{{ route('account.badges') }}" class="d-flex align-items-center gap-3 p-3 text-decoration-none" style="color:var(--sa-text);border-bottom:1px solid var(--sa-border-light);">
+            <div class="sa-cat-icon"><i class="bi bi-award" style="color:var(--sa-red);"></i></div>
+            <div class="flex-grow-1"><strong style="font-size:0.9375rem;">My Badges</strong></div>
+            <i class="bi bi-chevron-right text-muted"></i>
+        </a>
+        <a href="{{ route('account.profile') }}" class="d-flex align-items-center gap-3 p-3 text-decoration-none" style="color:var(--sa-text);border-bottom:1px solid var(--sa-border-light);">
+            <div class="sa-cat-icon"><i class="bi bi-person" style="color:var(--sa-red);"></i></div>
+            <div class="flex-grow-1"><strong style="font-size:0.9375rem;">Edit Profile</strong></div>
+            <i class="bi bi-chevron-right text-muted"></i>
+        </a>
+        <a href="{{ route('account.settings') }}" class="d-flex align-items-center gap-3 p-3 text-decoration-none" style="color:var(--sa-text);">
+            <div class="sa-cat-icon"><i class="bi bi-gear" style="color:var(--sa-red);"></i></div>
+            <div class="flex-grow-1"><strong style="font-size:0.9375rem;">Settings</strong></div>
+            <i class="bi bi-chevron-right text-muted"></i>
+        </a>
+    </div>
+
+    {{-- Recent listings --}}
+    @if($recentListings->count())
+        <div class="sa-section-header">
+            <h2>Recent Listings</h2>
+            <a href="{{ route('account.listings') }}" class="sa-view-all">View All</a>
+        </div>
+        @foreach($recentListings as $listing)
+            <a href="{{ route('listings.show', $listing) }}" class="sa-card d-flex align-items-center gap-3 p-3 mb-2 text-decoration-none" style="color:var(--sa-text);">
+                <div style="width:56px;height:56px;border-radius:10px;overflow:hidden;flex-shrink:0;background:var(--sa-border-light);">
+                    @if($listing->images->isNotEmpty())
+                        <img src="{{ asset('storage/' . $listing->images->first()->path) }}" style="width:100%;height:100%;object-fit:cover;" alt="">
+                    @endif
+                </div>
+                <div class="flex-grow-1 min-w-0">
+                    <div style="font-size:0.875rem;font-weight:600;">{{ Str::limit($listing->title, 35) }}</div>
+                    <div style="font-size:0.75rem;color:var(--sa-text-secondary);">{{ $listing->formatted_price }} &middot; {{ $listing->city->name ?? '' }}</div>
+                </div>
+                <span class="sa-badge {{ $listing->status === 'active' ? 'sa-badge-success' : ($listing->status === 'sold' ? 'sa-badge-muted' : 'sa-badge-warning') }}">{{ ucfirst($listing->status) }}</span>
+            </a>
+        @endforeach
+    @endif
+
+    {{-- Admin link --}}
+    @if($user->isAdmin())
+        <div class="sa-divider"></div>
+        <a href="{{ route('admin.dashboard') }}" class="sa-btn sa-btn-outline sa-btn-block mb-3">
+            <i class="bi bi-shield-check"></i> Admin Dashboard
+        </a>
+    @endif
+
+    {{-- Logout --}}
+    <form action="{{ route('logout') }}" method="POST" class="mb-4">
+        @csrf
+        <button type="submit" class="sa-btn sa-btn-ghost sa-btn-block" style="color:var(--sa-danger);">
+            <i class="bi bi-box-arrow-left"></i> Log Out
+        </button>
+    </form>
+</div>
 @endsection

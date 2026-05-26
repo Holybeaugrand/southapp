@@ -2,43 +2,45 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
+use App\Models\Category;
+use App\Models\Page;
 
 class PageController extends Controller
 {
-    public function welcome()
+    public function categories()
     {
-        return view('public.welcome');
-    }
+        $categories = Category::where('is_active', true)
+            ->withCount(['listings' => fn($q) => $q->where('status', 'active')])
+            ->with('subcategories')
+            ->orderBy('sort_order')
+            ->get();
 
-    public function helpSafety()
-    {
-        return view('public.help-safety');
+        return view('pages.categories', compact('categories'));
     }
 
     public function about()
     {
-        return view('public.about');
+        return view('pages.about');
     }
 
     public function contact()
     {
-        return view('public.contact');
+        return view('pages.contact');
     }
 
-    public function sendContact(Request $request)
+    public function help()
     {
-        $request->validate([
-            'name' => ['required', 'string', 'max:120'],
-            'email' => ['required', 'email', 'max:255'],
-            'message' => ['required', 'string', 'min:10', 'max:1200'],
-        ]);
-
-        return back()->with('status', 'Thanks for reaching out. We will review your message shortly.');
+        return view('pages.help');
     }
 
     public function offline()
     {
-        return view('public.offline');
+        return view('pages.offline');
+    }
+
+    public function showPage(string $slug)
+    {
+        $page = Page::published()->where('slug', $slug)->firstOrFail();
+        return view('pages.dynamic', compact('page'));
     }
 }

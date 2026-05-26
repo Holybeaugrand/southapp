@@ -2,38 +2,33 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Favorite;
 use App\Models\Listing;
 use Illuminate\Http\Request;
 
 class FavoriteController extends Controller
 {
-    public function index()
-    {
-        $favorites = request()->user()
-            ->favoriteListings()
-            ->with(['category', 'city', 'images', 'user.sellerProfile'])
-            ->orderByDesc('favorites.created_at')
-            ->paginate(12)
-            ->withQueryString();
-
-        return view('account.favorites.index', compact('favorites'));
-    }
-
     public function toggle(Request $request, Listing $listing)
     {
-        $user = $request->user();
-        $exists = $user->favorites()->where('listing_id', $listing->id)->exists();
+        $existing = Favorite::where('user_id', auth()->id())
+            ->where('listing_id', $listing->id)
+            ->first();
 
-        if ($exists) {
-            $user->favorites()->where('listing_id', $listing->id)->delete();
+        if ($existing) {
+            $existing->delete();
+            $isFavorited = false;
         } else {
-            $user->favorites()->create(['listing_id' => $listing->id]);
+            Favorite::create([
+                'user_id' => auth()->id(),
+                'listing_id' => $listing->id,
+            ]);
+            $isFavorited = true;
         }
 
-        if ($request->expectsJson()) {
-            return response()->json(['saved' => ! $exists]);
+        if ($request->wantsJson()) {
+            return response()->json(['favorited' => $isFavorited]);
         }
 
-        return back()->with('status', $exists ? 'Listing removed from favorites.' : 'Listing saved to favorites.');
+        return back();
     }
 }

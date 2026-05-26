@@ -2,62 +2,31 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Builder;
 
 class Listing extends Model
 {
     protected $fillable = [
-        'user_id',
-        'category_id',
-        'subcategory_id',
-        'city_id',
-        'title',
-        'slug',
-        'description',
-        'price',
-        'is_price_negotiable',
-        'condition',
-        'status',
-        'allow_whatsapp',
-        'allow_call',
-        'allow_inquiry',
-        'whatsapp_number',
-        'phone_number',
-        'preferred_contact_method',
-        'cover_image_path',
-        'views_count',
-        'is_featured',
-        'is_promoted',
-        'published_at',
-        'approved_at',
-        'expires_at',
-        'last_refreshed_at',
+        'user_id', 'category_id', 'subcategory_id', 'city_id',
+        'title', 'slug', 'description', 'price', 'condition', 'status',
+        'is_featured', 'is_promoted', 'contact_whatsapp', 'contact_phone',
+        'contact_email', 'location_detail', 'service_meta', 'views_count',
+        'promoted_until', 'published_at',
     ];
 
     protected function casts(): array
     {
         return [
-            'price' => 'decimal:2',
-            'is_price_negotiable' => 'boolean',
-            'allow_whatsapp' => 'boolean',
-            'allow_call' => 'boolean',
-            'allow_inquiry' => 'boolean',
-            'is_featured' => 'boolean',
-            'is_promoted' => 'boolean',
-            'published_at' => 'datetime',
-            'approved_at' => 'datetime',
-            'expires_at' => 'datetime',
-            'last_refreshed_at' => 'datetime',
+            'price'          => 'decimal:2',
+            'is_featured'    => 'boolean',
+            'is_promoted'    => 'boolean',
+            'service_meta'   => 'array',
+            'promoted_until' => 'datetime',
+            'published_at'   => 'datetime',
         ];
-    }
-
-    public function getRouteKeyName(): string
-    {
-        return 'slug';
     }
 
     public function user(): BelongsTo
@@ -82,7 +51,12 @@ class Listing extends Model
 
     public function images(): HasMany
     {
-        return $this->hasMany(ListingImage::class)->orderByDesc('is_cover')->orderBy('sort_order');
+        return $this->hasMany(ListingImage::class)->orderBy('sort_order');
+    }
+
+    public function coverImage()
+    {
+        return $this->hasOne(ListingImage::class)->where('is_cover', true);
     }
 
     public function favorites(): HasMany
@@ -90,94 +64,84 @@ class Listing extends Model
         return $this->hasMany(Favorite::class);
     }
 
-    public function favoritedBy(): BelongsToMany
-    {
-        return $this->belongsToMany(User::class, 'favorites')->withTimestamps();
-    }
-
     public function inquiries(): HasMany
     {
-        return $this->hasMany(Inquiry::class)->latest();
+        return $this->hasMany(Inquiry::class);
     }
 
     public function reports(): HasMany
     {
-        return $this->hasMany(Report::class)->latest();
+        return $this->hasMany(Report::class);
     }
 
-    public function scopePublished(Builder $query): void
+    public function scopeActive(Builder $query): Builder
     {
-        $query->where('status', 'published');
+        return $query->where('status', 'active');
     }
 
-    public function scopeFilter(Builder $query, array $filters): void
+    public function scopeFeatured(Builder $query): Builder
     {
-        if ($search = trim((string) ($filters['q'] ?? ''))) {
-            $query->where(function (Builder $builder) use ($search): void {
-                $builder
-                    ->where('title', 'like', "%{$search}%")
-                    ->orWhere('description', 'like', "%{$search}%");
-            });
-        }
+        return $query->where('is_featured', true)->where('status', 'active');
+    }
 
-        if ($category = $filters['category'] ?? null) {
-            $query->whereHas('category', fn (Builder $builder) => $builder->where('slug', $category));
+    public function scopeSearch(Builder $query, ?string $keyword): Builder
+    {
+        if ($keyword) {
+            return $query->whereFullText(['title', 'description'], $keyword, ['mode' => 'boolean']);
         }
+        return $query;
+    }
 
-        if ($subcategory = $filters['subcategory'] ?? null) {
-            $query->whereHas('subcategory', fn (Builder $builder) => $builder->where('slug', $subcategory));
+    public function getCoverImageUrlAttribute(): string
+    {
+        $cover = $this->coverImage;
+        if ($cover) {
+            return asset('storage/' . $cover->path);
         }
+        $first = $this->images->first();
+        return $first ? asset('storage/' . $first->path) : asset('images/placeholder.jpg');
+    }
 
-        if ($city = $filters['city'] ?? null) {
-            $query->whereHas('city', fn (Builder $builder) => $builder->where('slug', $city));
-        }
+    public function getFormattedPriceAttribute(): string
+    {
+        return 'R ' . number_format($this->price, 0, '.', ' ');
+    }
 
-        if ($condition = $filters['condition'] ?? null) {
-            $query->where('condition', $condition);
-        }
-
-        if ($minPrice = $filters['min_price'] ?? null) {
-            $query->where('price', '>=', $minPrice);
-        }
-
-        if ($maxPrice = $filters['max_price'] ?? null) {
-            $query->where('price', '<=', $maxPrice);
-        }
-
-        match ($filters['sort'] ?? 'latest') {
-            'price_asc' => $query->orderBy('price'),
-            'price_desc' => $query->orderByDesc('price'),
-            'popular' => $query->orderByDesc('views_count'),
-            default => $query->latest('published_at')->latest(),
+    public function getConditionLabelAttribute(): string
+    {
+        return match ($this->condition) {
+            'new' => 'New',
+            'like_new' => 'Like New',
+            'good' => 'Good',
+            'fair' => 'Fair',
+            default => $this->condition,
         };
     }
 
-    public function coverImage(): ?ListingImage
+    public function getWhatsappLinkAttribute(): ?string
     {
-        if ($this->relationLoaded('images')) {
-            return $this->images->firstWhere('is_cover', true) ?? $this->images->first();
+        $number = $this->contact_whatsapp;
+        if (!$number) return null;
+        $number = preg_replace('/[^0-9]/', '', $number);
+        if (str_starts_with($number, '0')) {
+            $number = '27' . substr($number, 1);
         }
-
-        return $this->images()->first();
+        $msg = urlencode("Hi, I'm interested in your listing: {$this->title} on SouthApp.");
+        return "https://wa.me/{$number}?text={$msg}";
     }
 
-    public function isFavoritedBy(?User $user): bool
+    public function incrementViews(): void
     {
-        if (! $user) {
-            return false;
-        }
-
-        if ($this->relationLoaded('favoritedBy')) {
-            return $this->favoritedBy->contains($user);
-        }
-
-        return $this->favorites()->where('user_id', $user->id)->exists();
+        $this->increment('views_count');
     }
 
-    public function presentPrice(): string
+    public function isServiceListing(): bool
     {
-        return $this->price
-            ? 'R '.number_format((float) $this->price, 0, '.', ' ')
-            : 'Make an offer';
+        return $this->category?->is_service ?? false;
+    }
+
+    public function getServiceMetaValueAttribute(): array
+    {
+        return $this->service_meta ?? [];
     }
 }

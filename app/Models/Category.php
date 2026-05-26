@@ -7,26 +7,14 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Category extends Model
 {
-    protected $fillable = [
-        'name',
-        'slug',
-        'description',
-        'icon',
-        'accent_color',
-        'sort_order',
-        'is_featured',
-    ];
+    protected $fillable = ['name', 'slug', 'icon', 'description', 'sort_order', 'is_active', 'is_service'];
 
     protected function casts(): array
     {
         return [
-            'is_featured' => 'boolean',
+            'is_active'  => 'boolean',
+            'is_service' => 'boolean',
         ];
-    }
-
-    public function getRouteKeyName(): string
-    {
-        return 'slug';
     }
 
     public function subcategories(): HasMany
@@ -37,5 +25,10 @@ class Category extends Model
     public function listings(): HasMany
     {
         return $this->hasMany(Listing::class);
+    }
+
+    public function activeListingsCount(): int
+    {
+        return $this->listings()->where('status', 'active')->count();
     }
 }
